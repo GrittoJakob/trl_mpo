@@ -28,7 +28,7 @@ from writer.init_writer import init_writer
 from trl.algorithm.__init__ import TRL_with_MPO
 from trl.scripts.TRL_MPO_Learner import TRL_with_MPO_Learner
 from helpers.warm_up_compilation import warmup_mpo_compile
-from environment.gc_wrappers.gc_obs_wrapper import GC_Obs_Wrapper
+from rl_experiments.mpo_experiments.environment.gc_obs_wrapper import GC_Obs_Wrapper
 
 
 
