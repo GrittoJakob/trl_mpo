@@ -22,20 +22,13 @@ from nets.MLP_critic import Critic
 from environment.base_env_creator import limit_threads, make_eval_env, make_train_vec_env, make_base_env
 from buffer.single_step_replaybuffer import ReplayBuffer
 from buffer.gc_episodic_replaybuffer import GoalConditioned_EpisodicReplayBuffer
-from configs.Robust_Ant_v5 import Robust_Ant_Args
 from configs.Ant_Maze import Ant_Maze_Args
 from writer.init_writer import init_writer
-from trl.algorithm.__init__ import TRL_with_MPO
-from trl.scripts.TRL_MPO_Learner import TRL_with_MPO_Learner
+from trl_mpo.algorithm.__init__ import TRL_with_MPO
+from trl_mpo.train_script.TRL_MPO_Learner import TRL_with_MPO_Learner
 from helpers.warm_up_compilation import warmup_mpo_compile
-from rl_experiments.mpo_experiments.environment.gc_obs_wrapper import GC_Obs_Wrapper
+from environment.gc_obs_wrapper import GC_Obs_Wrapper
 
-
-
-ExperimentArgs = Union[
-    Annotated[Ant_Maze_Args, tyro.conf.subcommand("ant_maze")],
-    Annotated[Robust_Ant_Args, tyro.conf.subcommand("robust_ant")],
-]
 
 def make_envs(args, run_name):
 
@@ -102,7 +95,7 @@ def make_optimizer(args, actor, critic):
     return actor_optimizer, critic_optimizer
 
 def train():
-    args = tyro.cli(ExperimentArgs)
+    args = tyro.cli(Ant_Maze_Args)
     try: 
         num_threads = int(_DEFAULT_THREADS)
     except ValueError:

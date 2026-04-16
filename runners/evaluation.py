@@ -1,8 +1,5 @@
 import torch
 import numpy as np
-from runners.task_specific_evaluation_scripts.evaluation_inverted_goals import evaluate_inverted_goal
-from runners.task_specific_evaluation_scripts.evaluation_ERFI_noise import evaluate_erfi
-from runners.task_specific_evaluation_scripts.evaluation_target_goals import evaluate_target_goal
 from writer.logging import logging
 
 def evaluate(args, actor, eval_env, writer, device, grad_updates):
@@ -10,15 +7,6 @@ def evaluate(args, actor, eval_env, writer, device, grad_updates):
     Run evaluation episodes using the current policy (self.actor)
     and return the average total reward per episode.
     """
-    task_mode = getattr(args, "task_mode", "default")
-    rand_mode = getattr(args, "rand_mode", "default")
-
-    if task_mode in ["inverted_without_task_hint"]:
-        return evaluate_inverted_goal(args, actor, eval_env, writer, device, grad_updates)
-    elif task_mode in ("target_goal"):
-        return evaluate_target_goal(args, actor, eval_env, writer, device, grad_updates)
-    elif rand_mode == "ERFI":
-        return evaluate_erfi(args, actor, eval_env, writer, device, grad_updates)
 
     
     with torch.no_grad():

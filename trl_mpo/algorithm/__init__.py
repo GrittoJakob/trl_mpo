@@ -8,7 +8,7 @@ from nets.MLP_critic import Critic
 from .expectation_step import expectation_step, compute_weights_temperature_loss
 from .maximization_step import maximization_step
 from .transitive_rl import trl_critic_loss
-from rl_experiments.mpo_experiments.environment.gc_obs_wrapper import GC_Obs_Wrapper
+from environment.gc_obs_wrapper import GC_Obs_Wrapper
 
 
 class TRL_with_MPO(object):
