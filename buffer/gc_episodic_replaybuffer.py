@@ -70,7 +70,7 @@ class GoalConditioned_EpisodicReplayBuffer:
         self.episodes.append(episode)
         self.total_steps += ep_len
 
-    def get_random_idx(self, batch_size):
+    def get_valid_random_idx(self, batch_size):
 
         if len(self.episodes) == 0:
             raise ValueError("Cannot sample from an empty buffer")
@@ -81,8 +81,8 @@ class GoalConditioned_EpisodicReplayBuffer:
 
         for ep_idx, ep in enumerate(episodes):
             T = ep["obs"].shape[0]
-            if T>= 3:
-                for start_idx in range(T - 2):
+            if T>= 2:
+                for start_idx in range(T - 1):
                     valid_starts.append((ep_idx, start_idx))
 
         if len(valid_starts) == 0:
@@ -93,10 +93,19 @@ class GoalConditioned_EpisodicReplayBuffer:
         start_idx = [valid_starts[i] for i in sample_idx.tolist()]
         return start_idx
 
-    def sample_batch(self, batch_size, use_geometric_goal, probs: torch.tensor(0.3)):
+    def sample_random_actor_goal(self):
+
+        # Sample random goal in env from buffer
+        ep_idx = torch.randint(0, len(self.episodes), ()).item()
+        ep = self.episodes[ep_idx]
+        timestep = torch.randint(0, ep["obs"].shape[0], ()).item()
+        obs = ep["obs"][timestep].clone()
+        return self.obs_wrapper.get_achieved_goal(obs)
+
+    def sample_batch(self, batch_size, use_geometric_goal, probs: torch.tensor(0.3), p_random_actor_goal: float = 0.5):
         
         # Sample start idx
-        start_idx_list = self.get_random_idx(batch_size)
+        start_idx_list = self.get_valid_random_idx(batch_size)
 
         # Initilialize list
         # Obs
@@ -107,6 +116,7 @@ class GoalConditioned_EpisodicReplayBuffer:
         goal_list = []
         midpoint_goal_list = []
         original_goal_list = []
+        actor_goal_list = []
 
         offset_list = []
         midpoint_offset_list = []
@@ -123,12 +133,13 @@ class GoalConditioned_EpisodicReplayBuffer:
             max_offset = T - start - 1
             if max_offset < 1:
                 continue
-
+            
+            # 1) Sample value goal for critic update
             if use_geometric_goal:
                 dist = torch.distributions.Geometric(
                     probs=torch.tensor(probs, device=self.device)
                 )
-                goal_offset = dist.sample().long().item() + 1
+                goal_offset = dist.sample().long().item() +1
                 goal_offset = min(goal_offset, max_offset)
                 goal_idx = start + goal_offset
             else:
@@ -150,11 +161,17 @@ class GoalConditioned_EpisodicReplayBuffer:
             
             # Get Midpoint obs
             midpoint_obs = ep["obs"][midpoint_idx].clone()
-            midpoint_achieved_goal = self.obs_wrapper.get_achieved_goal(midpoint_obs)        
+            midpoint_achieved_goal = self.obs_wrapper.get_achieved_goal(midpoint_obs)   
 
-            # Relabel start goal with sampled midpoint goal
+            # Get starting point obs and orginal goal
             start_obs = ep["obs"][start].clone()
-            original_goal = self.obs_wrapper.get_achieved_goal(start_obs)      
+            original_goal = self.obs_wrapper.get_achieved_goal(start_obs)       
+
+            # 2) Sample actor goal for Policy improvement
+            if torch.rand(()) < p_random_actor_goal:
+                actor_goal = self.sample_random_actor_goal()
+            else:
+                actor_goal = original_goal
 
             # Get Actions of start idx and midpoint idx
             actions_list.append(ep["actions"][start])         # [action_dim]
@@ -169,6 +186,7 @@ class GoalConditioned_EpisodicReplayBuffer:
             goal_list.append(goal)                                  # [goal_dim]
             midpoint_goal_list.append(midpoint_achieved_goal)       # [goal_dim]
             original_goal_list.append(original_goal)
+            actor_goal_list.append(actor_goal)
 
             offset_list.append(value_offset)
             midpoint_offset_list.append(value_midpoint_offset)
@@ -180,6 +198,7 @@ class GoalConditioned_EpisodicReplayBuffer:
             "goal": torch.stack(goal_list, dim = 0),                                                        # [B, goal_dim]
             "midpoint_goal":torch.stack(midpoint_goal_list, dim = 0),                                       # [B, goal_dim]
             "original_goal":torch.stack(original_goal_list, dim = 0),                                       # [B, goal_dim]
+            "actor_goal": torch.stack(actor_goal_list, dim = 0),                                            # [B, goal_dim]
             "actions": torch.stack(actions_list, dim=0),                                                    # [B, action_dim]
             "midpoint_actions": torch.stack(midpoint_actions_list, dim = 0),                                # [B, action_dim]
             "offset": torch.tensor(offset_list, dtype=torch.long, device=self.device),                      # [B, 1]     

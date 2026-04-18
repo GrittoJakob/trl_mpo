@@ -1,14 +1,21 @@
-# MPO Experiments – Robust Ant Quickstart
+# MPO Experiments – Ant Maze Quickstart
 
-This README explains **only** how to start the **Robust Ant experiments**.
-The **maze part is intentionally ignored for now**, because it is still under development.
+This README explains how to start the **Maze experiments with TRL and MPO**.
+
+## Scope of this branch
+
+This branch focuses on the TRL-MPO training pipeline.
+
+- Main entry point: `main_trl_mpo.py`
+- Main implementation: `trl_mpo/`
+- The `mpo/` directory is included for reference only and is not the main code path for this branch.
 
 ## Goal
 
 The goal is to make it easy to run the project on a fresh machine.
 For that reason, this repository also includes:
 
-- `requirements-robust.txt` – Python packages needed to run the Robust Ant experiments
+- `requirements.txt` – Python packages needed to run the Robust Ant experiments
 
 ## Recommended Python Version
 
@@ -21,21 +28,20 @@ So the safest choice is to use **Python 3.10**, especially to avoid friction wit
 Then move into the project directory:
 
 ```bash
-cd mpo_experiments-mpo_multitask
+cd trl_mpo_experiments
 ```
 
-### 2) Create a virtual environment
+### 2) Create a virtual environment using Miniconda/Anaconda
 
 ```bash
-python3.10 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip setuptools wheel
+conda create -n trl_mpo_env python=3.10
+conda activate trl_mpo_env
 ```
 
 ### 3) Install Python packages
 
 ```bash
-pip install -r requirements-robust-ant.txt
+pip install -r requirements.txt
 ```
 
 ## Optional system packages (Linux)
@@ -46,6 +52,7 @@ Typical Ubuntu/Debian packages are:
 ```bash
 sudo apt update
 sudo apt install -y ffmpeg libgl1 libosmesa6 libglfw3
+sudo apt install xvfb
 ```
 
 Notes:
@@ -56,23 +63,23 @@ Notes:
 
 ## Start training
 
-Important: run the script **from the project root**, meaning the directory that contains `main_mpo.py`.
+Important: run the script **from the project root**, meaning the directory that contains `main_trl_mpo.py`.
 
-### Default Robust Ant run
+### Default Ant_Maze run
 
 ```bash
-python main_mpo.py robust_ant
+python main_trl_mpo.py 
 ```
 
 This is the main entry point.
-`main_mpo.py` uses Tyro subcommands, and `robust_ant` is the relevant subcommand for the Ant experiments.
+`main_mpo.py` uses Tyro subcommands
 
 ## Recommended first smoke test
 
 For a quick first test on a new machine, start with a small run:
 
 ```bash
-WANDB_MODE=offline python main_mpo.py robust_ant \
+WANDB_MODE=offline python main_trl_mpo.py \
   --device cpu \
   --num-envs 1 \
   --max-training-steps 10000 \
@@ -94,31 +101,12 @@ Why this setup?
 If CUDA is available and working:
 
 ```bash
-WANDB_MODE=offline python main_mpo.py robust_ant \
+WANDB_MODE=offline python main_trl_mpo.py \
   --device cuda \
   --num-envs 4
 ```
 
-## Useful variants
 
-### Inverted task without task hint
-
-```bash
-python main_mpo.py robust_ant --task-mode inverted_without_task_hint
-```
-
-### Target-goal task
-
-```bash
-python main_mpo.py robust_ant --task-mode target_goal
-```
-
-### Domain randomization / robustness modes
-
-```bash
-python main_mpo.py robust_ant --rand-mode RFI
-python main_mpo.py robust_ant --rand-mode RAO
-```
 
 ## Important directories
 
@@ -162,24 +150,12 @@ If video logging causes problems, start with `--no-capture-video`.
 The command should be run from the root of the repository:
 
 ```bash
-python main_mpo.py robust_ant
+python main_trl_mpo.py 
 ```
 
-## Minimal quickstart checklist
-
-If you just want the fastest possible way to start:
-
-```bash
-python3.10 -m venv .venv
-source .venv/bin/activate
-pip install --upgrade pip setuptools wheel
-pip install -r requirements-robust-ant.txt
-WANDB_MODE=offline python main_mpo.py robust_ant --device cpu --num-envs 1 --max-training-steps 10000 --sample-steps-per-iter 256 --warm-up-steps 1000 --no-capture-video
-```
 
 ## What this README intentionally does not cover
 
-- Ant Maze
 - benchmark comparisons
 - hyperparameter tuning
 - cluster/Slurm setup

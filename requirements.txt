@@ -1,5 +1,5 @@
 # Shared setup for this repository
-# Covers both: robust_ant and ant_maze
+# Covers mpo+trl (maze)
 # Recommended Python version: 3.10
 
 numpy

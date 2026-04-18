@@ -7,7 +7,7 @@ from nets.MLP_critic import Critic
 
 from .expectation_step import expectation_step, compute_weights_temperature_loss
 from .maximization_step import maximization_step
-from ..trl.transitive_rl import trl_critic_loss
+from ..trl.critic_loss import trl_critic_loss
 
 
 class TRL_with_MPO(object):
@@ -127,20 +127,27 @@ class TRL_with_MPO(object):
         for target_param, param in zip(self.target_critic.parameters(), self.critic.parameters()):
             target_param.data.copy_(param.data)
 
-    def sample_actions_from_target_actor(self, state_batch, sample_num = 20):
-        
-        # This function samples actions from the target actor.
-        # Inputs:
-        #     - state-batch [B, obs_dim]
-        
-        # Returns:
-        #     - sampled actions 
-        #     - Mu and std from target actor
-        
-        with torch.no_grad():
+    def replace_actor_goal(self, obs_batch, actor_goal):
 
+        B, O = obs_batch.shape
+        assert B == self.batch_size
+        assert O == self.state_dim
+       
+        new_state_batch = self.obs_wrapper.replace_desired_goal(obs_batch, actor_goal)
+
+        return new_state_batch
+
+    def sample_actions_from_target_actor(self, obs_batch, sample_num = 20):
+        
+        B, O = obs_batch.shape
+
+        assert B == self.batch_size
+        assert O == self.state_dim
+
+
+        with torch.no_grad():
             # get distribution
-            sampled_actions, mu_off, std_off = self.target_actor.sample_action(state_batch, sample_num)
+            sampled_actions, mu_off, std_off = self.target_actor.sample_action(obs_batch, sample_num)
             sampled_actions = sampled_actions.permute(1,0,2) 
             mu_off  = mu_off.clone()
             std_off = std_off.clone()   
@@ -156,17 +163,19 @@ class TRL_with_MPO(object):
         assert B == self.batch_size
         assert A == self.action_dim
 
-        Bo, O = obs_batch.shape
-        assert B == Bo
+        B, O = obs_batch.shape
+        assert B == self.batch_size
         assert O == self.state_dim
 
         expanded_states = obs_batch.unsqueeze(0).expand(N, -1,-1)   # (N, B, obs_dim)
 
         # Forward Pass
-        target_q = self.target_critic.forward(
+        target_q_logits = self.target_critic.forward(
             expanded_states.reshape(-1, self.state_dim),
             sampled_actions.reshape(-1, self.action_dim)
         ).reshape(N, B)
+
+        target_q = torch.sigmoid(target_q_logits)
 
         return target_q
 

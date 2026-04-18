@@ -75,8 +75,9 @@ def TRL_with_MPO_Learner(
             grad_updates += 1
 
             # Sample mini batch from buffer
-            batch = replaybuffer.sample_batch(args.batch_size, use_geometric_goal=True, probs=0.3)
+            batch = replaybuffer.sample_batch(args.batch_size, use_geometric_goal=True, probs=0.3, p_random_actor_goal = 0.5)
             obs_batch = batch["start_obs"]
+            actor_goal_batch = batch["actor_goal"]
 
             # Policy evaluation (critic update)
             collect_stats = (args.wandb_track 
@@ -88,15 +89,17 @@ def TRL_with_MPO_Learner(
 
             # Delay policy updates for better stability by training the critic more often
             if (i_update % args.delay_policy_update == 0):
+
+                obs_batch_configured_actor_goal = trl_mpo.replace_actor_goal(obs_batch, actor_goal_batch)
                 
                 # sample actions
                 sampled_actions, mu_off, std_off = trl_mpo.sample_actions_from_target_actor(
-                state_batch= obs_batch,
+                obs_batch = obs_batch_configured_actor_goal,
                 sample_num= args.sample_action_num
                 )
 
                 # Compute Target critic for E-Step
-                target_q = trl_mpo.target_critic_forward_pass(obs_batch, sampled_actions)
+                target_q = trl_mpo.target_critic_forward_pass(obs_batch_configured_actor_goal, sampled_actions)
                 
                 # E-step (build non-parametric target distribution)
                 norm_target_q, stats_e_step = trl_mpo.expectation_step(

@@ -25,7 +25,7 @@ from buffer.gc_episodic_replaybuffer import GoalConditioned_EpisodicReplayBuffer
 from configs.Ant_Maze import Ant_Maze_Args
 from writer.init_writer import init_writer
 from algorithms.mpo_for_trl.__init__ import TRL_with_MPO
-from rl_experiments.mpo_experiments.algorithms.train_script.TRL_MPO_Learner import TRL_with_MPO_Learner
+from algorithms.train_script.TRL_MPO_Learner import TRL_with_MPO_Learner
 from helpers.warm_up_compilation import warmup_mpo_compile
 from environment.gc_obs_wrapper import GC_Obs_Wrapper
 
