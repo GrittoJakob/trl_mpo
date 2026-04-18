@@ -3,7 +3,7 @@ from tqdm import tqdm
 from dataclasses import dataclass
 import torch
 from torch.utils.tensorboard import SummaryWriter
-from mpo.algorithm.__init__ import MPO
+from algorithms.mpo_baseline.__init__ import MPO
 from runners.rollout import collect_rollout
 from runners.video_rollout import log_one_episode_video
 from runners.evaluation import evaluate

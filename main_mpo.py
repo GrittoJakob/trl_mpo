@@ -16,7 +16,6 @@ import torch
 import tyro
 import copy
 import gymnasium as gym
-from typing import Union, Annotated
 from nets.MLP_actor import Actor
 from nets.MLP_critic import Critic
 from environment.base_env_creator import limit_threads, make_eval_env, make_train_vec_env, make_base_env
@@ -24,8 +23,8 @@ from buffer.single_step_replaybuffer import ReplayBuffer
 from buffer.episodic_replaybuffer import EpisodicReplayBuffer
 from configs.Ant_Maze import Ant_Maze_Args
 from writer.init_writer import init_writer
-from mpo.algorithm.__init__ import MPO
-from mpo.train_script.MPO_Learner import MPO_Learner
+from algorithms.mpo_baseline.__init__ import MPO
+from algorithms.train_script.MPO_Learner import MPO_Learner
 from helpers.warm_up_compilation import warmup_mpo_compile
 
 def make_envs(args, run_name):
@@ -145,10 +144,8 @@ def train():
 
     writer, wandbrun = init_writer(args)
 
-    if getattr(args, "use_e_step_eval", False):
-        MPO_Learner_E_Step(args, train_env, eval_env, device, replaybuffer, mpo, writer)
-    else:
-        MPO_Learner(args, train_env, eval_env, device, replaybuffer, mpo, writer)
+
+    MPO_Learner(args, train_env, eval_env, device, replaybuffer, mpo, writer)
 
 
 if __name__ == "__main__":

@@ -93,7 +93,7 @@ class GoalConditioned_EpisodicReplayBuffer:
         start_idx = [valid_starts[i] for i in sample_idx.tolist()]
         return start_idx
 
-    def sample_batch(self, batch_size):
+    def sample_batch(self, batch_size, use_geometric_goal, probs: torch.tensor(0.3)):
         
         # Sample start idx
         start_idx_list = self.get_random_idx(batch_size)
@@ -119,10 +119,26 @@ class GoalConditioned_EpisodicReplayBuffer:
             
             # T = Length Episode
             T = ep["obs"].shape[0]
-            
-            # Sample goal idx and midpoint idx
-            goal_idx = torch.randint(start + 1, T, ()).item()   # goal_idx in {start+1, ..., T-1}    
-            midpoint_idx = torch.randint(start, goal_idx, ()).item()    # midpoint_idx in {start, ..., goal_idx-1}
+
+            max_offset = T - start - 1
+            if max_offset < 1:
+                continue
+
+            if use_geometric_goal:
+                dist = torch.distributions.Geometric(
+                    probs=torch.tensor(probs, device=self.device)
+                )
+                goal_offset = dist.sample().long().item() + 1
+                goal_offset = min(goal_offset, max_offset)
+                goal_idx = start + goal_offset
+            else:
+                goal_idx = torch.randint(start + 1, T, ()).item()
+                goal_offset = goal_idx - start
+
+            if goal_idx >= start + 2:
+                midpoint_idx = torch.randint(start + 1, goal_idx, ()).item()
+            else:
+                midpoint_idx = start
 
             # Value offset
             value_offset = goal_idx - start

@@ -3,7 +3,7 @@ from tqdm import tqdm
 from dataclasses import dataclass
 import torch
 from torch.utils.tensorboard import SummaryWriter
-from trl_mpo.algorithm.__init__ import TRL_with_MPO
+from algorithms.mpo_for_trl.__init__ import TRL_with_MPO
 from runners.rollout import collect_rollout
 from runners.video_rollout import log_one_episode_video
 from runners.evaluation import evaluate
@@ -75,7 +75,7 @@ def TRL_with_MPO_Learner(
             grad_updates += 1
 
             # Sample mini batch from buffer
-            batch = replaybuffer.sample_batch(args.batch_size)
+            batch = replaybuffer.sample_batch(args.batch_size, use_geometric_goal=True, probs=0.3)
             obs_batch = batch["start_obs"]
 
             # Policy evaluation (critic update)
